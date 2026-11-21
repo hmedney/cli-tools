@@ -1,6 +1,6 @@
 # AGENTS.md
 
-AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode, omp, aider, dsh, goose, pi, prime-agent, jcode) in Docker containers with **restricted filesystem** and **air-gapped network**. All HTTP must go through an internal Squid proxy with an allow-list.
+AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode, aider, dsh, goose, pi, prime-agent, jcode) in Docker containers with **restricted filesystem** and **air-gapped network**. All HTTP must go through an internal Squid proxy with an allow-list.
 
 ## How it works (the mental model)
 
