@@ -20,7 +20,7 @@ AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode
 
 ## Meta commands (via `launch.sh`)
 
-`:build`, `:build-verbose`, `:rebuild`, `:upgrade` (re-runs just the install layer with a cache-busting `UPGRADE_CACHE_BUST` arg), `:shell` (bash into the image), `:exec` (bash into the running instance if exactly one is up; otherwise refuses), `:watch` (tails `lnav` on the Squid access log). Anything else is passed through to the tool.
+`:doctor` (checks the current host can build and run this directory: runtime + compose v2, host user, SELinux, TTY, build egress, `$HOME/bin` on `PATH`), `:build`, `:build-verbose`, `:rebuild`, `:upgrade` (re-runs just the install layer with a cache-busting `UPGRADE_CACHE_BUST` arg), `:shell` (bash into the image), `:exec` (bash into the running instance if exactly one is up; otherwise refuses), `:watch` (tails `lnav` on the Squid access log). Anything else is passed through to the tool.
 
 ## Conventions / gotchas learned
 
