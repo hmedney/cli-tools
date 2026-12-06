@@ -110,6 +110,7 @@ services:
       args:
         <<: *build_args
         INSTALL_COMMAND: curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh | CONFIGURE=false bash
+    entrypoint: goose
 
   pi:
     <<: *cli_tool
