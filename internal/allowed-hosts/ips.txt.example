@@ -1,0 +1,8 @@
+# Destination IPs (or CIDRs) the LLM CLI tools may reach through the Squid
+# proxy, e.g. a local LLM server. Everything else is blocked. One entry per
+# line; '#' comments and blank lines are ignored.
+#
+# Note: raw IPs bypass domain matching, so a host allowed here is reachable
+# even if its domain is not in domains.txt.
+#
+# Apply changes with: <tool> :restart-gateway  (any tool wrapper works)

@@ -20,6 +20,12 @@ function with_env() {
   COMPOSE_SERVICE="${COMPOSE_SERVICE}" CURRENT_USERNAME="${CURRENT_USERNAME}" CURRENT_UID="${CURRENT_UID}" CURRENT_GID="${CURRENT_GID}" CURRENT_HOME="${CURRENT_HOME}" "$@"
 }
 
+function compose_cmd() {
+  # issue a docker compose command against this repo's compose file, with the
+  # env vars its interpolation expects already exported by with_env
+  with_env docker compose --file "${COMPOSE_FILE}" "$@"
+}
+
 # host dir for this tool's home dir.
 # $HOST_TOOL_HOME is mounted as the tool's home dir inside the container.
 HOST_TOOLS_HOME="${HOME}/cli-tools"
@@ -28,6 +34,53 @@ mkdir -p "${HOST_TOOL_HOME}"
 
 # path in container that will be set to HOME (cli tools will write their local files here). this is mounted as $HOST_TOOL_HOME
 CONTAINER_TOOL_HOME="${HOME}/cli-tool"
+
+# --- allowed-hosts: the local proxy allow-list ------------------------------
+# Squid blocks ALL external network calls from the CLI tools except the hosts
+# and IPs listed in ${HOST_TOOLS_HOME}/allowed-hosts (mounted into the
+# gateway at /etc/squid/allowed-hosts; squid fatal-errors on a missing file,
+# so seed before anything starts). Lives next to the per-tool home dirs so it
+# survives repo re-clones; per-file seeding also restores deletions.
+ALLOWED_HOSTS_DIR="${HOST_TOOLS_HOME}/allowed-hosts"
+ALLOWED_HOSTS_SEEDS="${SCRIPT_DIR}/internal/allowed-hosts"
+if [ ! -f "${ALLOWED_HOSTS_SEEDS}/domains.txt.example" ] || [ ! -f "${ALLOWED_HOSTS_SEEDS}/ips.txt.example" ]; then
+  echo "error: allow-list seeds missing in ${ALLOWED_HOSTS_SEEDS}" >&2
+  exit 1
+fi
+ALLOWED_HOSTS_CREATED=0
+if [ ! -d "${ALLOWED_HOSTS_DIR}" ]; then
+  mkdir -p "${ALLOWED_HOSTS_DIR}"
+  ALLOWED_HOSTS_CREATED=1
+fi
+for ALLOWED_HOSTS_LIST in domains ips; do
+  if [ ! -f "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt" ]; then
+    cp "${ALLOWED_HOSTS_SEEDS}/${ALLOWED_HOSTS_LIST}.txt.example" "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt"
+  fi
+  # squid (not the host user) reads these through the bind mount, so they
+  # must stay world-readable; re-chmod on every run to self-heal restores.
+  chmod 644 "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt"
+done
+if [ "${ALLOWED_HOSTS_CREATED}" -eq 1 ]; then
+  cat <<EOF
+
+------------------------------------------------------------
+Created ${ALLOWED_HOSTS_DIR} with a default allow-list.
+
+ALL external network calls made by the LLM CLI tools are
+blocked by the Squid proxy, EXCEPT for the hosts and IPs
+listed in this directory:
+
+  ${ALLOWED_HOSTS_DIR}/domains.txt   (domains, one per line)
+  ${ALLOWED_HOSTS_DIR}/ips.txt       (IPs or CIDRs, one per line)
+
+Edit those files, then apply with:
+  ${COMPOSE_SERVICE} :restart-gateway
+------------------------------------------------------------
+Press Enter to acknowledge...
+EOF
+  # Wait for Enter only when a human is attached; skip non-interactive runs.
+  [ -t 0 ] && read -r _ || true
+fi
 
 # --- :doctor ---------------------------------------------------------------
 # Verifies that this directory can build and run on the current host, so it can
@@ -218,28 +271,28 @@ run_doctor() {
 case "$1" in
   :build)
     echo "Building ${COMPOSE_SERVICE}..."
-    with_env docker compose --file "${COMPOSE_FILE}" build ${COMPOSE_SERVICE}
+    compose_cmd build ${COMPOSE_SERVICE}
     exit 0
     ;;
   :build-verbose)
     echo "Building ${COMPOSE_SERVICE}..."
-    with_env docker compose --file "${COMPOSE_FILE}" build ${COMPOSE_SERVICE} --progress plain
+    compose_cmd build ${COMPOSE_SERVICE} --progress plain
     exit 0
     ;;
   :rebuild)
     echo "Rebuilding ${COMPOSE_SERVICE}..."
-    with_env docker compose --file "${COMPOSE_FILE}" build ${COMPOSE_SERVICE} --no-cache
+    compose_cmd build ${COMPOSE_SERVICE} --no-cache
     exit 0
     ;;
   :upgrade)
     # perform an upgrade by re-running just the cli tool install layer
     echo "Upgrading ${COMPOSE_SERVICE}..."
-    with_env docker compose --file "${COMPOSE_FILE}" build ${COMPOSE_SERVICE} --build-arg UPGRADE_CACHE_BUST=$(date +%s)
+    compose_cmd build ${COMPOSE_SERVICE} --build-arg UPGRADE_CACHE_BUST=$(date +%s)
     exit 0
     ;;
   :shell)
     echo "Entering shell..."
-    with_env docker compose --file "${COMPOSE_FILE}" run --rm --entrypoint /bin/bash ${COMPOSE_SERVICE}
+    compose_cmd run --rm --entrypoint /bin/bash ${COMPOSE_SERVICE}
     ;;
   :exec)
     echo "Entering exec into ${COMPOSE_SERVICE}..."
@@ -264,14 +317,19 @@ case "$1" in
     ;;
   :watch)
     echo "Tailing http proxy requests..."
-    with_env docker compose --file "${COMPOSE_FILE}" exec gateway lnav /var/log/squid/access.log
+    compose_cmd exec gateway lnav /var/log/squid/access.log
+    exit 0
+    ;;
+  :restart-gateway)
+    echo "Restarting gateway (re-reads ${ALLOWED_HOSTS_DIR})..."
+    compose_cmd restart gateway
     exit 0
     ;;
   :doctor)
     run_doctor
     ;;
   :help)
-    echo "Meta commands: :doctor, :build, :build-verbose, :rebuild, :upgrade, :shell, :exec, :watch"
+    echo "Meta commands: :doctor, :build, :build-verbose, :rebuild, :upgrade, :shell, :exec, :watch, :restart-gateway"
     exit 0
     ;;
   *)
@@ -297,7 +355,7 @@ if [ -f "${HOST_TOOL_HOME}/.env" ]; then
   ENV_FILE=(--env-from-file "${HOST_TOOL_HOME}/.env")
 fi
 
-with_env docker compose --file "${COMPOSE_FILE}" run --rm -it \
+compose_cmd run --rm -it \
   --service-ports \
   --user "${CURRENT_UID}:${CURRENT_GID}" \
   --volume "${PWD}:${PWD}" \

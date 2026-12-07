@@ -1,0 +1,30 @@
+# Domains the LLM CLI tools may reach through the Squid proxy.
+# Everything else is blocked. One entry per line; '#' comments and blank
+# lines are ignored. A leading dot matches the domain AND all its subdomains.
+#
+# Apply changes with: <tool> :restart-gateway  (any tool wrapper works)
+
+# --- CLI tool APIs ---
+.github.com
+.githubusercontent.com
+.mozilla.org
+.openai.com
+.chatgpt.com
+.anthropic.com
+.claude.com
+.claude.ai
+.opencode.ai
+.groq.com
+.openrouter.ai
+.cerebras.ai
+.fireworks.ai
+.cline.bot
+.pi.dev
+.googleapis.com
+
+# --- package installation ---
+.pypi.org
+.pythonhosted.org
+.registry.npmjs.org
+.rust-lang.org
+.releases.astral.sh

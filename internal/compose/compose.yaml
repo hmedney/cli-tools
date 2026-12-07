@@ -4,6 +4,7 @@ services:
     stop_grace_period: 1s
     volumes:
       - ../gateway/squid.conf:/etc/squid/squid.conf:ro
+      - ~/cli-tools/allowed-hosts:/etc/squid/allowed-hosts:ro
     networks:
       - public_net
       - private_net
