@@ -1,10 +1,10 @@
 # AI CLI Sandbox
 
-Launch AI CLI tools like claude code and opencode in containers with restricted file system and network access. Tools have no network access except to a http proxy service. This ensures any http requests are logged and can be limited to specified hosts.
+Launch AI CLI tools (claude, codex, gemini, cline, opencode, aider, dsh, goose, pi, prime-agent, jcode) in containers with a **restricted filesystem** and an **air-gapped network**. Tools have no network access except through an internal Squid proxy: every request is logged, and only hosts on the allow-list get through — everything else is denied.
 
 ## Requirements
 
-- [Docker Desktop](https://docs.docker.com/desktop/) or alternative that provides a working Docker cli, e.g. [podman](https://podman.io/).
+- [Docker Desktop](https://docs.docker.com/desktop/) or an alternative with a working Docker CLI + **Compose v2 plugin**, e.g. [podman](https://podman.io/). ([nerdctl](https://github.com/containerd/nerdctl) also works — set `CLI_TOOLS_RUNTIME` to pick it.)
 
 Test installation:
 
@@ -14,17 +14,44 @@ docker run hello-world
 
 ## Usage
 
-One-time setup
+One-time setup — symlink each tool you want on your PATH:
 
 ```sh
 cd local_clone_of_this_repo
 ln -s $PWD/claude ~/bin
 ```
 
-Run `claude` normally. When launched, it will only have access to the current dir.
+Run `claude` normally from a project directory (running from `$HOME` is refused). The container sees only your current dir plus a persistent per-tool home at `~/cli-tools/claude`; your ssh-agent and `~/.gitconfig` are mounted when present.
 
-## Portability check
+**First launch** builds the image (slow) and then pauses to explain the proxy allow-list — press Enter to continue. Subsequent launches are fast and quiet.
 
+## Network & allow-list
+
+- CLI tools sit on a private, non-internet-routed Docker network. Their only egress is the `gateway` container (Squid on port 3128), which bridges to the outside world and logs every request.
+- The allow-list is **deny by default**: only the domains in `~/cli-tools/allowed-hosts/domains.txt` and the IPs/CIDRs in `~/cli-tools/allowed-hosts/ips.txt` are reachable.
+- That directory is created on first launch (seeded with defaults from `internal/allowed-hosts/*.example`) and is yours to edit:
+  - one entry per line; `#` comments and blank lines are ignored
+  - a leading dot (`.example.com`) matches the domain **and all subdomains**
+  - `ips.txt` takes bare IPs or CIDRs, e.g. a local LLM server
+- Apply edits with `<tool> :restart-gateway`, and watch live traffic with `<tool> :watch` (`TCP_DENIED` lines are the allow-list doing its job).
+
+## Meta commands
+
+Any tool wrapper accepts these in place of the tool's arguments:
+
+| Command                     | What it does                                                                                                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:doctor`                   | Verifies this host can build and run the sandbox (runtime + Compose v2, host user, SELinux, TTY, build egress, `$HOME/bin` on `PATH`); exits non-zero on blockers |
+| `:build` / `:build-verbose` | Build this tool's image (the latter with plain progress output)                                                                                                   |
+| `:rebuild`                  | Rebuild without cache                                                                                                                                             |
+| `:upgrade`                  | Re-run just the install layer with a cache-busting arg                                                                                                            |
+| `:shell`                    | Bash into a fresh container for this tool                                                                                                                         |
+| `:exec`                     | Bash into the running instance (refuses if zero or several are up)                                                                                                |
+| `:watch`                    | Tail the Squid access log with `lnav`                                                                                                                             |
+| `:restart-gateway`          | Restart the proxy so `~/cli-tools/allowed-hosts` edits apply                                                                                                      |
+| `:help`                     | List the meta commands                                                                                                                                            |
+
+Anything else is passed through to the tool itself.
 The whole directory is meant to be copied or cloned to any host and work without extra setup. Before the first build on a new machine, run the doctor:
 
 ```sh
