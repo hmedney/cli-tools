@@ -28,11 +28,12 @@ Run `claude` normally from a project directory (running from `$HOME` is refused)
 ## Network & allow-list
 
 - CLI tools sit on a private, non-internet-routed Docker network. Their only egress is the `gateway` container (Squid on port 3128), which bridges to the outside world and logs every request.
-- The allow-list is **deny by default**: only the domains in `~/cli-tools/allowed-hosts/domains.txt` and the IPs/CIDRs in `~/cli-tools/allowed-hosts/ips.txt` are reachable.
+- The allow-list is **deny by default**: only the domains in `~/cli-tools/allowed-hosts/domains.txt`, the IPs/CIDRs in `~/cli-tools/allowed-hosts/ips.txt`, and the SSH-only hosts in `~/cli-tools/allowed-hosts/ssh.txt` are reachable.
 - That directory is created on first launch (seeded with defaults from `internal/allowed-hosts/*.example`) and is yours to edit:
   - one entry per line; `#` comments and blank lines are ignored
   - a leading dot (`.example.com`) matches the domain **and all subdomains**
   - `ips.txt` takes bare IPs or CIDRs, e.g. a local LLM server
+  - `ssh.txt` hosts are reachable for SSH (CONNECT tunnels on port 22) only — web ports stay blocked; note ssh clients ignore proxy env vars, so they need a `ProxyCommand` (e.g. `nc -X connect -x gateway:3128 %h %p`) to traverse the proxy
 - Apply edits with `<tool> :restart-gateway`, and watch live traffic with `<tool> :watch` (`TCP_DENIED` lines are the allow-list doing its job).
 
 ## Meta commands

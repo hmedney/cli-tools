@@ -52,7 +52,7 @@ if [ ! -d "${ALLOWED_HOSTS_DIR}" ]; then
   mkdir -p "${ALLOWED_HOSTS_DIR}"
   ALLOWED_HOSTS_CREATED=1
 fi
-for ALLOWED_HOSTS_LIST in domains ips; do
+for ALLOWED_HOSTS_LIST in domains ips ssh; do
   if [ ! -f "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt" ]; then
     cp "${ALLOWED_HOSTS_SEEDS}/${ALLOWED_HOSTS_LIST}.txt.example" "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt"
   fi
@@ -72,6 +72,7 @@ listed in this directory:
 
   ${ALLOWED_HOSTS_DIR}/domains.txt   (domains, one per line)
   ${ALLOWED_HOSTS_DIR}/ips.txt       (IPs or CIDRs, one per line)
+  ${ALLOWED_HOSTS_DIR}/ssh.txt       (SSH-only hostnames, one per line)
 
 Edit those files, then apply with:
   ${COMPOSE_SERVICE} :restart-gateway

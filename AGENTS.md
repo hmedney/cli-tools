@@ -16,7 +16,7 @@ AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode
 1. In `compose.yaml`, add a service that `<<: *cli_tool`, override `build.args` (`context`/`dockerfile` inherited; only change args if needed) with `INSTALL_COMMAND`, and override `entrypoint`.
 2. For npm tools, `INSTALL_COMMAND` is like `npm install -g @openai/codex`. For installer-script tools, it's a `curl ... | bash` pipeline.
 3. If a tool needs host port exposure (e.g. `dsh`), add a `ports:` mapping.
-4. If the tool's domain isn't allow-listed for the proxy, add it to `~/cli-tools/allowed-hosts/domains.txt` (or a raw IP/CIDR to `~/cli-tools/allowed-hosts/ips.txt`) and run `<tool> :restart-gateway` — otherwise the tool can't reach its API.
+4. If the tool's domain isn't allow-listed for the proxy, add it to `~/cli-tools/allowed-hosts/domains.txt` (or a raw IP/CIDR to `ips.txt`, or an SSH-only host to `ssh.txt`) and run `<tool> :restart-gateway` — otherwise the tool can't reach its API.
 
 ## Meta commands (via `launch.sh`)
 
@@ -27,7 +27,7 @@ AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode
 - The `gateway` container is **not** a service profile tool and always runs; don't treat it like the others.
 - Tools run under `--user ${UID}:${GID}` so files they write match your host user.
 - `OPENCODE_OFFLINE`/`OPENCODE_AIRGAPPED=1` are set only for `opencode`.
-- First launch of any tool seeds `~/cli-tools/allowed-hosts/` (the proxy allow-list, kept alongside the tool homes so it survives repo re-clones) from `internal/allowed-hosts/*.example` (and pauses for Enter to explain the allow-list). Squid reads `domains.txt` + `ips.txt` from there at startup; a missing file is fatal, so `launch.sh` re-seeds deleted files.
+- First launch of any tool seeds `~/cli-tools/allowed-hosts/` (the proxy allow-list, kept alongside the tool homes so it survives repo re-clones) from `internal/allowed-hosts/*.example` (and pauses for Enter to explain the allow-list). Squid reads `domains.txt`, `ips.txt`, and `ssh.txt` from there at startup; a missing file is fatal, so `launch.sh` re-seeds deleted files.
 - **Known issues (do not "fix" unless asked):**
   - `goose` service has **no `entrypoint`** — it will fail to run until one is set.
   - `dsh` `INSTALL_COMMAND` has a typo: `npm install-scripts approve --all` (should be `npm install approve --all`).
