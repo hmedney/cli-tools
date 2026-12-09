@@ -36,6 +36,27 @@ Run `claude` normally from a project directory (running from `$HOME` is refused)
   - `forwards.txt` takes `<gateway port>:<host or IP>:<target port>` lines: the gateway listens on that port and socat-forwards raw TCP (ssh and other non-HTTP services) to the target, bypassing the proxy ACLs; gateway ports must be >= 1024. Example: `2222:buildbox.home.lan:22` → `ssh -p 2222 buildbox@gateway` from any tool container
 - Apply edits with `<tool> :restart-gateway`, and watch live traffic with `<tool> :watch` (`TCP_DENIED` lines are the allow-list doing its job).
 
+### Example: git over SSH with github.com
+
+HTTPS clones already work through the proxy once `github.com` is in `domains.txt`. For SSH remotes (`git@github.com:...`), ssh can't use the proxy env vars — add a forward instead. In `~/cli-tools/allowed-hosts/forwards.txt`:
+
+```
+2222:github.com:22
+```
+
+Then run `<tool> :restart-gateway` (one time), and from any tool container:
+
+```
+ssh -p 2222 git@gateway          # should reply "Hi <user>! You've successfully authenticated..."
+git clone ssh://git@gateway:2222/hmedney/some-repo.git
+```
+
+i.e. the gateway port replaces 22 and `gateway` replaces `github.com` in any SSH URL. Add your key in the usual way — `ssh-agent` is mounted into the container when present. To skip the host-key prompt on the first connect (each container starts with an empty `known_hosts`):
+
+```
+ssh-keyscan -p 2222 gateway >> ~/.ssh/known_hosts
+```
+
 ## Meta commands
 
 Any tool wrapper accepts these in place of the tool's arguments:
