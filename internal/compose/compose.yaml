@@ -28,6 +28,7 @@ services:
       exec squid -N -d 1
       '
 
+  # also acts as template for other services
   claude: &cli_tool
     build: &build
       context: .
@@ -41,13 +42,17 @@ services:
         INSTALL_COMMAND: curl -fsSL https://claude.ai/install.sh | bash
     profiles: ["cli"] # prevents auto-start with docker compose up
     networks:
+      # no outside access except through allowed-hosts entries
       - private_net
     working_dir: ${PWD}
     environment: &environment
+      # route all http traffic to squid proxy in gateway service (most http libraries honor these vars)
       HTTPS_PROXY: http://gateway:3128
       https_proxy: http://gateway:3128
       HTTP_PROXY: http://gateway:3128
       http_proxy: http://gateway:3128
+
+      # some clis like opencode call services in their own containers
       NO_PROXY: localhost,127.0.0.1,::1
       no_proxy: localhost,127.0.0.1,::1
     depends_on:
