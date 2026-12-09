@@ -64,15 +64,14 @@ services:
         INSTALL_COMMAND: npm install -g @openai/codex
     entrypoint: codex
 
-  gemini:
+  agy:
     <<: *cli_tool
     build:
-      context: .
-      dockerfile: common.Dockerfile
+      <<: *build
       args:
         <<: *build_args
-        INSTALL_COMMAND: npm install -g @google/gemini-cli
-    entrypoint: gemini
+        INSTALL_COMMAND: curl -fsSL https://antigravity.google/cli/install.sh | bash
+    entrypoint: agy
 
   cline:
     <<: *cli_tool
