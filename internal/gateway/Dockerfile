@@ -1,4 +1,4 @@
-FROM alpine:3.24.1
+FROM alpine:3.25.0
 
 RUN apk add --no-cache squid socat goaccess lnav micro jq && \
   mkdir -p /var/log/squid && \
