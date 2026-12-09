@@ -28,12 +28,12 @@ Run `claude` normally from a project directory (running from `$HOME` is refused)
 ## Network & allow-list
 
 - CLI tools sit on a private, non-internet-routed Docker network. Their only egress is the `gateway` container (Squid on port 3128), which bridges to the outside world and logs every request.
-- The allow-list is **deny by default**: only the domains in `~/cli-tools/allowed-hosts/domains.txt`, the IPs/CIDRs in `~/cli-tools/allowed-hosts/ips.txt`, and the SSH-only hosts in `~/cli-tools/allowed-hosts/ssh.txt` are reachable.
+- The allow-list is **deny by default**: only the domains in `~/cli-tools/allowed-hosts/domains.txt` and the IPs/CIDRs in `~/cli-tools/allowed-hosts/ips.txt` are reachable through the proxy, plus the raw TCP forwards defined in `forwards.txt`.
 - That directory is created on first launch (seeded with defaults from `internal/allowed-hosts/*.example`) and is yours to edit:
   - one entry per line; `#` comments and blank lines are ignored
-  - a leading dot (`.example.com`) matches the domain **and all subdomains**
+  - `domains.txt` takes a domain; a leading dot (`.example.com`) matches the domain **and all subdomains**
   - `ips.txt` takes bare IPs or CIDRs, e.g. a local LLM server
-  - `ssh.txt` hosts are reachable for SSH (CONNECT tunnels on port 22) only — web ports stay blocked; note ssh clients ignore proxy env vars, so they need a `ProxyCommand` (e.g. `nc -X connect -x gateway:3128 %h %p`) to traverse the proxy
+  - `forwards.txt` takes `<gateway port>:<host or IP>:<target port>` lines: the gateway listens on that port and socat-forwards raw TCP (ssh and other non-HTTP services) to the target, bypassing the proxy ACLs; gateway ports must be >= 1024. Example: `2222:buildbox.home.lan:22` → `ssh -p 2222 buildbox@gateway` from any tool container
 - Apply edits with `<tool> :restart-gateway`, and watch live traffic with `<tool> :watch` (`TCP_DENIED` lines are the allow-list doing its job).
 
 ## Meta commands

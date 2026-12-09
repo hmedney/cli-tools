@@ -4,13 +4,28 @@ services:
     stop_grace_period: 1s
     volumes:
       - ../gateway/squid.conf:/etc/squid/squid.conf:ro
-      - ~/cli-tools/allowed-hosts:/etc/squid/allowed-hosts:ro
+      - $HOME/cli-tools/allowed-hosts:/etc/squid/allowed-hosts:ro
     networks:
       - public_net
       - private_net
-    command: >
+    # forwards.txt entries are raw TCP forwards: socat listens on the gateway
+    # port and relays to <host>:<target port>, bypassing squid. Empty or
+    # comment-only file -> squid only. Apply edits with :restart-gateway.
+    # forwards.txt entries are raw TCP forwards: socat listens on the gateway
+    # port and relays to <host>:<target port>, bypassing squid. Empty or
+    # comment-only file -> squid only. Apply edits with :restart-gateway.
+    # '|' (not '>'): the folded style would join the `fi` and `exec` lines.
+    command: |
       sh -c '
-      squid -N -d 1
+      if [ -s /etc/squid/allowed-hosts/forwards.txt ]; then
+        while IFS= read -r line || [ -n "$$line" ]; do
+          case "$$line" in ""|\#*) continue ;; esac
+          gw_port=$${line%%:*}; rest=$${line#*:}
+          host=$${rest%%:*}; target=$${rest#*:}
+          socat "TCP-LISTEN:$$gw_port,fork,reuseaddr" "TCP:$$host:$$target" &
+        done < /etc/squid/allowed-hosts/forwards.txt
+      fi
+      exec squid -N -d 1
       '
 
   claude: &cli_tool

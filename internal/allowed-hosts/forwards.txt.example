@@ -1,0 +1,15 @@
+# Raw TCP port forwards: the gateway listens on <gateway port> inside the
+# compose network and forwards every connection to <host or IP>:<target port>.
+# This bypasses the Squid allow-list entirely — use domains.txt/ips.txt for
+# HTTP(S) destinations and forwards.txt for ssh and other non-HTTP TCP services.
+#
+# Format:  <gateway port>:<host name or IP>:<target port>
+# One per line; '#' comments and blank lines are ignored. Gateway ports must
+# be >= 1024 (the gateway container runs as an unprivileged user).
+#
+# Example — make an SSH host reachable, then connect to it as:
+#   ssh -p 2222 buildbox@gateway
+#
+# 2222:buildbox.home.lan:22
+#
+# Apply changes with: <tool> :restart-gateway  (any tool wrapper works)

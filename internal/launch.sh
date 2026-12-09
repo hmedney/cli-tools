@@ -37,42 +37,41 @@ CONTAINER_TOOL_HOME="${HOME}/cli-tool"
 
 # --- allowed-hosts: the local proxy allow-list ------------------------------
 # Squid blocks ALL external network calls from the CLI tools except the hosts
-# and IPs listed in ${HOST_TOOLS_HOME}/allowed-hosts (mounted into the
-# gateway at /etc/squid/allowed-hosts; squid fatal-errors on a missing file,
-# so seed before anything starts). Lives next to the per-tool home dirs so it
-# survives repo re-clones; per-file seeding also restores deletions.
+# listed in ${HOST_TOOLS_HOME}/allowed-hosts (mounted into the gateway at
+# /etc/squid/allowed-hosts; squid fatal-errors on a missing file, so seed
+# before anything starts). forwards.txt additionally defines raw TCP port
+# forwards handled by socat in the gateway. Lives next to the per-tool home
+# dirs so it survives repo re-clones; per-file seeding also restores deletions.
 ALLOWED_HOSTS_DIR="${HOST_TOOLS_HOME}/allowed-hosts"
 ALLOWED_HOSTS_SEEDS="${SCRIPT_DIR}/internal/allowed-hosts"
 if [ ! -f "${ALLOWED_HOSTS_SEEDS}/domains.txt.example" ] || [ ! -f "${ALLOWED_HOSTS_SEEDS}/ips.txt.example" ]; then
   echo "error: allow-list seeds missing in ${ALLOWED_HOSTS_SEEDS}" >&2
   exit 1
 fi
-ALLOWED_HOSTS_CREATED=0
-if [ ! -d "${ALLOWED_HOSTS_DIR}" ]; then
-  mkdir -p "${ALLOWED_HOSTS_DIR}"
-  ALLOWED_HOSTS_CREATED=1
-fi
-for ALLOWED_HOSTS_LIST in domains ips ssh; do
+ALLOWED_HOSTS_SEEDED=0
+mkdir -p "${ALLOWED_HOSTS_DIR}"
+for ALLOWED_HOSTS_LIST in domains ips forwards; do
   if [ ! -f "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt" ]; then
     cp "${ALLOWED_HOSTS_SEEDS}/${ALLOWED_HOSTS_LIST}.txt.example" "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt"
+    ALLOWED_HOSTS_SEEDED=1
   fi
   # squid (not the host user) reads these through the bind mount, so they
   # must stay world-readable; re-chmod on every run to self-heal restores.
   chmod 644 "${ALLOWED_HOSTS_DIR}/${ALLOWED_HOSTS_LIST}.txt"
 done
-if [ "${ALLOWED_HOSTS_CREATED}" -eq 1 ]; then
+if [ "${ALLOWED_HOSTS_SEEDED}" -eq 1 ]; then
   cat <<EOF
 
 ------------------------------------------------------------
-Created ${ALLOWED_HOSTS_DIR} with a default allow-list.
+Seeded ${ALLOWED_HOSTS_DIR} with default allow-list file(s).
 
 ALL external network calls made by the LLM CLI tools are
-blocked by the Squid proxy, EXCEPT for the hosts and IPs
-listed in this directory:
+blocked by the Squid proxy, EXCEPT for the hosts and TCP
+port forwards listed in this directory:
 
   ${ALLOWED_HOSTS_DIR}/domains.txt   (domains, one per line)
   ${ALLOWED_HOSTS_DIR}/ips.txt       (IPs or CIDRs, one per line)
-  ${ALLOWED_HOSTS_DIR}/ssh.txt       (SSH-only hostnames, one per line)
+  ${ALLOWED_HOSTS_DIR}/forwards.txt  (raw TCP forwards: port:host:port)
 
 Edit those files, then apply with:
   ${COMPOSE_SERVICE} :restart-gateway
