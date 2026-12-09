@@ -269,6 +269,38 @@ run_doctor() {
   exit 0
 }
 
+# --- shared run args --------------------------------------------------------
+# Mounts/env shared by the normal launch path and ':shell'. Defined before the
+# meta-command dispatch so ':shell' can reuse them.
+SSH_MOUNT=()
+if [ -n "${SSH_AUTH_SOCK:-}" ]; then
+  SSH_MOUNT=(
+    --volume "${SSH_AUTH_SOCK}:/tmp/ssh-agent.sock"
+    --env "SSH_AUTH_SOCK=/tmp/ssh-agent.sock"
+  )
+fi
+
+GIT_MOUNT=()
+if [ -f "${HOME}/.gitconfig" ]; then
+  GIT_MOUNT=(--volume "${HOME}/.gitconfig:/etc/gitconfig:ro")
+fi
+
+ENV_FILE=()
+if [ -f "${HOST_TOOL_HOME}/.env" ]; then
+  ENV_FILE=(--env-from-file "${HOST_TOOL_HOME}/.env")
+fi
+
+RUN_ARGS=(
+  --service-ports
+  --user "${CURRENT_UID}:${CURRENT_GID}"
+  --volume "${PWD}:${PWD}"
+  --volume "${HOST_TOOL_HOME}:${CONTAINER_TOOL_HOME}"
+  --env HOME="${CONTAINER_TOOL_HOME}"
+  "${ENV_FILE[@]}"
+  "${GIT_MOUNT[@]}"
+  "${SSH_MOUNT[@]}"
+)
+
 case "$1" in
   :build)
     echo "Building ${COMPOSE_SERVICE}..."
@@ -293,7 +325,8 @@ case "$1" in
     ;;
   :shell)
     echo "Entering shell..."
-    compose_cmd run --rm --entrypoint /bin/bash ${COMPOSE_SERVICE}
+    compose_cmd run --rm -it ${RUN_ARGS[@]} --entrypoint /bin/bash ${COMPOSE_SERVICE}
+    exit 0
     ;;
   :exec)
     echo "Entering exec into ${COMPOSE_SERVICE}..."
@@ -338,33 +371,6 @@ case "$1" in
     ;;
 esac
 
-SSH_MOUNT=()
-if [ -n "${SSH_AUTH_SOCK:-}" ]; then
-  SSH_MOUNT=(
-    --volume "${SSH_AUTH_SOCK}:/tmp/ssh-agent.sock"
-    --env "SSH_AUTH_SOCK=/tmp/ssh-agent.sock"
-  )
-fi
-
-GIT_MOUNT=()
-if [ -f "${HOME}/.gitconfig" ]; then
-  GIT_MOUNT=(--volume "${HOME}/.gitconfig:/etc/gitconfig:ro")
-fi
-
-ENV_FILE=()
-if [ -f "${HOST_TOOL_HOME}/.env" ]; then
-  ENV_FILE=(--env-from-file "${HOST_TOOL_HOME}/.env")
-fi
-
-compose_cmd run --rm -it \
-  --service-ports \
-  --user "${CURRENT_UID}:${CURRENT_GID}" \
-  --volume "${PWD}:${PWD}" \
-  --volume "${HOST_TOOL_HOME}:${CONTAINER_TOOL_HOME}" \
-  --env HOME="${CONTAINER_TOOL_HOME}" \
-  "${ENV_FILE[@]}" \
-  "${GIT_MOUNT[@]}" \
-  "${COMPOSE_SERVICE}" \
-  "$@"
+compose_cmd run --rm -it "${RUN_ARGS[@]}" "${COMPOSE_SERVICE}" "$@"
 
 # docker compose --file "${COMPOSE_FILE}" stop gateway
