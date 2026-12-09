@@ -8,6 +8,10 @@ services:
     networks:
       - public_net
       - private_net
+    command: >
+      sh -c '
+      squid -N -d 1
+      '
 
   claude: &cli_tool
     build: &build
