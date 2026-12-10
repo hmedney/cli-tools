@@ -114,8 +114,10 @@ services:
       <<: *build
       args:
         <<: *build_args
-        INSTALL_COMMAND: npm install -g configurable-http-proxy @deepseek-ai/dsh
-    entrypoint: dsh
+        INSTALL_COMMAND: |
+          npm install @deepseek-ai/dsh
+          npm install-scripts approve --all
+    entrypoint: ${HOME}/node_modules/.bin/dsh
     ports:
       - 3080:3080
 
