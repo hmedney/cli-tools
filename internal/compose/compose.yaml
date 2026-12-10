@@ -11,10 +11,6 @@ services:
     # forwards.txt entries are raw TCP forwards: socat listens on the gateway
     # port and relays to <host>:<target port>, bypassing squid. Empty or
     # comment-only file -> squid only. Apply edits with :restart-gateway.
-    # forwards.txt entries are raw TCP forwards: socat listens on the gateway
-    # port and relays to <host>:<target port>, bypassing squid. Empty or
-    # comment-only file -> squid only. Apply edits with :restart-gateway.
-    # '|' (not '>'): the folded style would join the `fi` and `exec` lines.
     command: |
       sh -c '
       if [ -s /etc/squid/allowed-hosts/forwards.txt ]; then
@@ -118,11 +114,8 @@ services:
       <<: *build
       args:
         <<: *build_args
-        INSTALL_COMMAND: |
-          npm install configurable-http-proxy
-          npm install @deepseek-ai/dsh
-          npm install-scripts approve --all
-    entrypoint: npx dsh
+        INSTALL_COMMAND: npm install -g configurable-http-proxy @deepseek-ai/dsh
+    entrypoint: dsh
     ports:
       - 3080:3080
 

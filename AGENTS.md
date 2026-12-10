@@ -31,7 +31,6 @@ AI CLI Sandbox — launches AI CLI tools (claude, codex, gemini, cline, opencode
 - First launch of any tool seeds `~/cli-tools/allowed-hosts/` (the proxy allow-list, kept alongside the tool homes so it survives repo re-clones) from `internal/allowed-hosts/*.example` (and pauses for Enter to explain the allow-list). Squid reads `domains.txt` and `ips.txt` from there at startup, and the compose command runs socat forwards from `forwards.txt`; a missing file is fatal, so `launch.sh` re-seeds deleted files.
 - **Known issues (do not "fix" unless asked):**
   - `goose` service has **no `entrypoint`** — it will fail to run until one is set.
-  - `dsh` `INSTALL_COMMAND` has a typo: `npm install-scripts approve --all` (should be `npm install approve --all`).
 
 ## Testing changes
 

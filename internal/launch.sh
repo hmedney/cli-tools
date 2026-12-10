@@ -324,7 +324,7 @@ case "$1" in
     ;;
   :shell)
     echo "Entering shell..."
-    compose_cmd run --rm -it ${RUN_ARGS[@]} --entrypoint /bin/bash ${COMPOSE_SERVICE}
+    compose_cmd run --rm -it "${RUN_ARGS[@]}" --entrypoint /bin/bash ${COMPOSE_SERVICE}
     exit 0
     ;;
   :exec)
